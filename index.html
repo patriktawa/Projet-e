@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nous Contacter – Géolocalisation · TAWA PATRIK VALERE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&family=DM+Sans:wght@300;400;500&family=Bebas+Neue&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --gold: #C9A96E; --gold-light: #E8C98A;
+      --deep: #0A0A0F; --dark: #10101A;
+      --card: #141420; --card2: #0E0E1A;
+      --border: rgba(201,169,110,0.18);
+      --text: #F0EDE8; --muted: #8A8A9A;
+      --green: #4ECDC4;
+    }
+    html { scroll-behavior: smooth; }
+    body { background: var(--deep); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; overflow-x: hidden; cursor: none; }
+
+    .cursor { position: fixed; width: 10px; height: 10px; background: var(--gold); border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%,-50%); transition: transform .15s ease; }
+    .cursor-ring { position: fixed; width: 38px; height: 38px; border: 1px solid rgba(201,169,110,0.45); border-radius: 50%; pointer-events: none; z-index: 9998; transform: translate(-50%,-50%); transition: width .3s, height .3s; }
+
+    body::before { content:''; position: fixed; inset: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); pointer-events: none; z-index: 1000; opacity: 0.35; }
+
+    nav { position: fixed; top: 0; left: 0; right: 0; z-index: 500; padding: 22px 7vw; display: flex; justify-content: space-between; align-items: center; background: rgba(10,10,15,0.92); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); }
+    .nav-back { display: flex; align-items: center; gap: 10px; color: var(--gold); font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; text-decoration: none; cursor: none; transition: gap .3s; }
+    .nav-back:hover { gap: 16px; }
+    .nav-logo { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; font-weight: 600; }
+    .nav-logo em { font-style: italic; color: var(--gold); }
+    .nav-tag { background: rgba(201,169,110,0.08); border: 1px solid var(--border); padding: 5px 14px; font-size: 9px; letter-spacing: 0.28em; text-transform: uppercase; color: var(--gold); }
+
+    .hero-band { padding: 128px 7vw 58px; position: relative; overflow: hidden; background: linear-gradient(160deg, #0A0A0F 0%, #0D0D1C 60%, #0A0A0F 100%); }
+    .hero-band::after { content:''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+    .hero-glow { position: absolute; right: -60px; top: -80px; width: 550px; height: 550px; background: radial-gradient(circle, rgba(201,169,110,0.055) 0%, transparent 65%); pointer-events: none; }
+
+    .page-eyebrow { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; opacity: 0; animation: fadeUp .7s ease .2s forwards; }
+    .eyebrow-line { width: 26px; height: 1px; background: var(--gold); }
+    .eyebrow-text { font-size: 10px; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); font-weight: 500; }
+    .page-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(2.6rem, 5vw, 5.2rem); font-weight: 300; line-height: 1.0; margin-bottom: 18px; opacity: 0; animation: fadeUp .9s ease .35s forwards; }
+    .page-title em { font-style: italic; color: var(--gold); }
+    .page-subtitle { font-size: 13px; color: var(--muted); line-height: 1.8; max-width: 520px; opacity: 0; animation: fadeUp .8s ease .5s forwards; }
+    .api-pills { display: flex; gap: 10px; margin-top: 26px; flex-wrap: wrap; opacity: 0; animation: fadeUp .8s ease .65s forwards; }
+    .pill { display: flex; align-items: center; gap: 8px; padding: 6px 14px; background: rgba(201,169,110,0.06); border: 1px solid var(--border); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text); }
+    .pdot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 2s ease infinite; }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:.3;} }
+
+    .content-wrap { padding: 56px 7vw 90px; display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 32px; align-items: start; }
+
+    .left-col { display: flex; flex-direction: column; gap: 20px; }
+
+    .trigger-zone { background: var(--card2); border: 1px solid var(--border); padding: 40px 36px; text-align: center; position: relative; overflow: hidden; opacity: 0; animation: fadeUp .8s ease .7s forwards; }
+    .trigger-zone::before { content:''; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(201,169,110,0.04) 0%, transparent 70%); }
+
+    .ti-wrap { width: 74px; height: 74px; margin: 0 auto 20px; position: relative; z-index: 1; }
+    .ti-inner { width: 100%; height: 100%; background: linear-gradient(135deg, rgba(201,169,110,0.12), rgba(201,169,110,0.04)); border: 1px solid rgba(201,169,110,0.25); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; }
+    .rp { position: absolute; inset: -12px; border: 1px solid rgba(201,169,110,0.2); border-radius: 50%; animation: rOut 2.5s ease infinite; }
+    .rp2 { position: absolute; inset: -24px; border: 1px solid rgba(201,169,110,0.1); border-radius: 50%; animation: rOut 2.5s ease .6s infinite; }
+    @keyframes rOut { 0%{transform:scale(.9);opacity:.8;} 100%{transform:scale(1.2);opacity:0;} }
+
+    .trig-h { font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 400; margin-bottom: 10px; position: relative; z-index: 1; }
+    .trig-s { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 28px; position: relative; z-index: 1; max-width: 330px; margin-left: auto; margin-right: auto; }
+
+    .btn-detect { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 10px; padding: 14px 36px; background: linear-gradient(135deg, var(--gold) 0%, #A07840 100%); color: #0A0A0F; border: none; cursor: none; font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; overflow: hidden; transition: transform .3s, box-shadow .3s; }
+    .btn-detect::after { content:''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--gold-light), var(--gold)); opacity: 0; transition: opacity .3s; }
+    .btn-detect:hover { transform: translateY(-3px); box-shadow: 0 16px 48px rgba(201,169,110,0.28); }
+    .btn-detect:hover::after { opacity: 1; }
+    .btn-detect span { position: relative; z-index: 1; }
+    .btn-detect:disabled { opacity: .5; pointer-events: none; }
+
+    .load-bar { display: none; margin-top: 22px; position: relative; z-index: 1; }
+    .load-bar.show { display: block; }
+    .lb-track { height: 2px; background: rgba(255,255,255,0.05); overflow: hidden; }
+    .lb-fill { height: 100%; background: linear-gradient(90deg, transparent, var(--gold), transparent); animation: lbAnim 1.5s ease infinite; }
+    @keyframes lbAnim { 0%{width:0%;margin-left:0%;} 50%{width:60%;margin-left:20%;} 100%{width:0%;margin-left:100%;} }
+    .lb-txt { font-size: 10px; letter-spacing: 0.25em; color: var(--muted); text-transform: uppercase; margin-top: 9px; text-align: center; }
+
+    .err-box { display: none; margin-top: 14px; padding: 14px 18px; background: rgba(220,50,50,0.07); border: 1px solid rgba(220,80,80,0.2); text-align: left; position: relative; z-index: 1; }
+    .err-box.show { display: block; }
+    .err-t { color: #EF9A9A; font-size: 12px; font-weight: 500; margin-bottom: 5px; }
+    .err-m { color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+    .geo-cards { display: none; flex-direction: column; gap: 11px; }
+    .geo-cards.show { display: flex; }
+
+    .gc { background: var(--card); border: 1px solid var(--border); padding: 16px 20px; display: grid; grid-template-columns: 42px 1fr; gap: 14px; align-items: center; opacity: 0; transform: translateY(14px); transition: border-color .3s; }
+    .gc.in { animation: cardIn .45s ease forwards; }
+    .gc:hover { border-color: rgba(201,169,110,.38); }
+    @keyframes cardIn { to { opacity: 1; transform: translateY(0); } }
+
+    .gc-icon { width: 42px; height: 42px; background: rgba(201,169,110,0.07); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
+    .gc-lbl { font-size: 9px; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); font-weight: 500; margin-bottom: 3px; }
+    .gc-val { font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; font-weight: 500; line-height: 1.2; color: var(--text); }
+    .gc-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .mono-c { margin-top: 7px; display: flex; border: 1px solid var(--border); }
+    .mc { flex: 1; padding: 9px 12px; background: rgba(0,0,0,0.25); }
+    .mc + .mc { border-left: 1px solid var(--border); }
+    .mc-l { font-size: 8px; letter-spacing: 0.3em; color: var(--muted); text-transform: uppercase; margin-bottom: 3px; }
+    .mc-v { font-family: 'Bebas Neue', monospace; font-size: .95rem; color: var(--gold-light); letter-spacing: .05em; }
+
+    .sig-card { background: var(--card2); border: 1px solid var(--border); padding: 18px 20px; display: none; }
+    .sig-card.show { display: block; animation: fadeUp .6s ease forwards; opacity: 0; }
+    .sig-l { font-size: 9px; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); font-weight: 500; margin-bottom: 11px; }
+    .sig-track { height: 3px; background: rgba(255,255,255,0.05); }
+    .sig-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--gold-light)); transition: width 1.8s cubic-bezier(.17,.67,.3,1.2); }
+    .sig-info { display: flex; justify-content: space-between; margin-top: 9px; }
+    .sig-s { font-size: 12px; color: var(--text); }
+    .sig-p { font-family: 'Bebas Neue'; font-size: 1.05rem; color: var(--gold); letter-spacing: .05em; }
+
+    .right-col { position: sticky; top: 96px; opacity: 0; animation: fadeUp .8s ease .9s forwards; }
+    .map-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .map-ttl { font-size: 9px; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); font-weight: 500; }
+    .map-sts { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+    .sts-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+    .sts-dot.live { background: var(--green); animation: blink 2s ease infinite; }
+
+    .map-frame { position: relative; border: 1px solid var(--border); overflow: hidden; }
+    .map-ph { width: 100%; height: 420px; background: var(--card2); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+    .map-ph-i { font-size: 40px; opacity: 0.18; }
+    .map-ph-t { font-size: 11px; letter-spacing: 0.18em; color: var(--muted); text-transform: uppercase; opacity: 0.4; }
+    #leaflet-map { width: 100%; height: 420px; display: none; }
+    .leaflet-container { background: #0A0A0F !important; }
+
+    .map-badge { position: absolute; bottom: 14px; left: 14px; z-index: 800; background: rgba(10,10,15,0.93); border: 1px solid var(--border); padding: 9px 16px; backdrop-filter: blur(10px); display: none; }
+    .map-badge.show { display: block; animation: fadeUp .5s ease forwards; opacity: 0; }
+    .mb-l { font-size: 8px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); margin-bottom: 3px; }
+    .mb-v { font-size: 12px; color: var(--text); }
+
+    .ip-chip { position: absolute; top: 14px; right: 14px; z-index: 800; background: rgba(10,10,15,0.92); border: 1px solid var(--border); padding: 7px 13px; backdrop-filter: blur(8px); display: none; }
+    .ip-chip.show { display: flex; align-items: center; gap: 8px; }
+    .ip-d { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 2s infinite; }
+    .ip-t { font-family: 'Bebas Neue'; font-size: .88rem; letter-spacing: .05em; color: var(--gold-light); }
+
+    .info-strip { margin-top: 14px; display: none; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .info-strip.show { display: grid; }
+    .is-cell { background: var(--card2); border: 1px solid var(--border); padding: 12px 14px; }
+    .is-l { font-size: 8px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold); margin-bottom: 4px; }
+    .is-v { font-family: 'Cormorant Garamond', serif; font-size: 1.05rem; }
+
+    .contact-section { padding: 0 7vw 90px; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+    .form-wrap { background: var(--card2); border: 1px solid var(--border); padding: 38px 34px; }
+    .form-h { font-family: 'Cormorant Garamond', serif; font-size: 1.85rem; font-weight: 300; margin-bottom: 6px; }
+    .form-h em { font-style: italic; color: var(--gold); }
+    .form-d { font-size: 13px; color: var(--muted); margin-bottom: 28px; line-height: 1.6; }
+    .fg { margin-bottom: 16px; }
+    .fl { display: block; font-size: 9px; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); font-weight: 500; margin-bottom: 6px; }
+    .fi { width: 100%; padding: 12px 14px; background: rgba(255,255,255,0.025); border: 1px solid var(--border); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none; transition: border-color .3s; }
+    .fi:focus { border-color: var(--gold); }
+    .fi::placeholder { color: rgba(138,138,154,0.45); }
+    textarea.fi { resize: vertical; min-height: 108px; }
+    .f-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .btn-send { width: 100%; padding: 14px; background: linear-gradient(135deg, var(--gold), #A07840); color: #0A0A0F; border: none; cursor: none; font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase; transition: transform .3s, box-shadow .3s; }
+    .btn-send:hover { transform: translateY(-2px); box-shadow: 0 12px 38px rgba(201,169,110,.22); }
+
+    .ci-col { display: flex; flex-direction: column; gap: 12px; }
+    .ci-h { font-family: 'Cormorant Garamond', serif; font-size: 1.9rem; font-weight: 300; margin-bottom: 4px; }
+    .ci-h em { font-style: italic; color: var(--gold); }
+    .ci-intro { font-size: 13px; color: var(--muted); line-height: 1.7; margin-bottom: 20px; }
+    .ci-card { background: var(--card2); border: 1px solid var(--border); padding: 18px 22px; position: relative; overflow: hidden; transition: border-color .3s, transform .3s; }
+    .ci-card::before { content:''; position: absolute; top:0; left:0; width:2px; height:100%; background: linear-gradient(to bottom, var(--gold), transparent); }
+    .ci-card:hover { border-color: rgba(201,169,110,.38); transform: translateX(6px); }
+    .ci-l { font-size: 9px; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold); margin-bottom: 5px; font-weight: 500; }
+    .ci-v { font-family: 'Cormorant Garamond', serif; font-size: 1.2rem; line-height: 1.3; }
+    .ci-s { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    footer { background: #07070F; padding: 32px 7vw; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+    .f-brand { font-family: 'Cormorant Garamond', serif; font-size: 1.05rem; }
+    .f-brand em { font-style: italic; color: var(--gold); }
+    .f-api-tag { display: flex; align-items: center; gap: 8px; font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+    .f-copy { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; }
+
+    @keyframes fadeUp { from{opacity:0;transform:translateY(24px);} to{opacity:1;transform:translateY(0);} }
+    @media(max-width:900px){ .content-wrap,.contact-section{grid-template-columns:1fr;} .right-col{position:static;} .f-row{grid-template-columns:1fr;} }
+  </style>
+</head>
+<body>
+  <div class="cursor" id="cursor"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <nav>
+    <a href="index.html" class="nav-back">
+      <svg width="13" height="10" viewBox="0 0 13 10" fill="none"><path d="M5 1L1 5M1 5L5 9M1 5H12" stroke="#C9A96E" stroke-width="1.2" stroke-linecap="round"/></svg>
+      Retour
+    </a>
+    <div class="nav-logo">Tawa Patrik <em>Valere</em></div>
+    <div class="nav-tag">GSI 2 · IUC</div>
+  </nav>
+
+  <div class="hero-band">
+    <div class="hero-glow"></div>
+    <div class="page-eyebrow"><div class="eyebrow-line"></div><span class="eyebrow-text">Géolocalisation · IPinfo API · Leaflet.js</span></div>
+    <h1 class="page-title">Votre Position<br/><em>Géographique</em></h1>
+    <p class="page-subtitle">Détection automatique de votre localisation via l'API IPinfo (géolocalisation par IP), visualisée sur une carte OpenStreetMap — aucune permission navigateur requise.</p>
+    <div class="api-pills">
+      <div class="pill"><div class="pdot"></div>IPinfo API — Géo par IP</div>
+      <div class="pill"><div class="pdot"></div>Leaflet.js — Carte interactive</div>
+      <div class="pill"><div class="pdot"></div>OpenStreetMap — Gratuit &amp; Open Source</div>
+    </div>
+  </div>
+
+  <div class="content-wrap">
+    <!-- LEFT COL -->
+    <div class="left-col">
+      <div class="trigger-zone" id="triggerZone">
+        <div class="ti-wrap">
+          <div class="rp"></div><div class="rp2"></div>
+          <div class="ti-inner">🌐</div>
+        </div>
+        <div class="trig-h">Détecter ma Localisation</div>
+        <div class="trig-s">Via votre adresse IP publique — aucune autorisation requise, résultat immédiat sur tous les appareils.</div>
+        <button class="btn-detect" id="btnDetect" onclick="detectLocation()">
+          <span>◎ &nbsp;Lancer la détection</span>
+        </button>
+        <div class="load-bar" id="loadBar">
+          <div class="lb-track"><div class="lb-fill"></div></div>
+          <div class="lb-txt" id="lbTxt">Connexion à IPinfo…</div>
+        </div>
+        <div class="err-box" id="errBox">
+          <div class="err-t">⚠ Erreur de détection</div>
+          <div class="err-m" id="errMsg">—</div>
+        </div>
+      </div>
+
+      <div class="geo-cards" id="geoCards">
+        <div class="gc" id="cIP"><div class="gc-icon">🌐</div><div><div class="gc-lbl">Adresse IP Publique</div><div class="gc-val" id="vIP">—</div><div class="gc-sub" id="vIPSub">Identifiant réseau unique</div></div></div>
+        <div class="gc" id="cCoords"><div class="gc-icon">📍</div><div><div class="gc-lbl">Coordonnées GPS</div><div class="gc-val" id="vCoords">—</div><div class="mono-c"><div class="mc"><div class="mc-l">Latitude</div><div class="mc-v" id="vLat">—</div></div><div class="mc"><div class="mc-l">Longitude</div><div class="mc-v" id="vLng">—</div></div></div></div></div>
+        <div class="gc" id="cCity"><div class="gc-icon">🏙</div><div><div class="gc-lbl">Ville &amp; Région</div><div class="gc-val" id="vCity">—</div><div class="gc-sub" id="vRegion">—</div></div></div>
+        <div class="gc" id="cCountry"><div class="gc-icon">🌍</div><div><div class="gc-lbl">Pays &amp; Code</div><div class="gc-val" id="vCountry">—</div><div class="gc-sub" id="vCode">—</div></div></div>
+        <div class="gc" id="cISP"><div class="gc-icon">📡</div><div><div class="gc-lbl">Fournisseur Internet (ISP)</div><div class="gc-val" id="vISP">—</div><div class="gc-sub" id="vASN">—</div></div></div>
+        <div class="gc" id="cTZ"><div class="gc-icon">🕐</div><div><div class="gc-lbl">Fuseau Horaire &amp; Heure Locale</div><div class="gc-val" id="vTZ">—</div><div class="gc-sub" id="vTime">—</div></div></div>
+      </div>
+
+      <div class="sig-card" id="sigCard">
+        <div class="sig-l">Fiabilité de la détection IP</div>
+        <div class="sig-track"><div class="sig-fill" id="sigFill"></div></div>
+        <div class="sig-info"><div class="sig-s" id="sigS">—</div><div class="sig-p" id="sigP">—</div></div>
+      </div>
+    </div>
+
+    <!-- RIGHT COL: MAP -->
+    <div class="right-col">
+      <div class="map-hdr">
+        <div class="map-ttl">Carte OpenStreetMap — Leaflet.js</div>
+        <div class="map-sts"><div class="sts-dot" id="stsDot"></div><span id="stsTxt">En attente</span></div>
+      </div>
+      <div class="map-frame">
+        <div class="map-ph" id="mapPh"><div class="map-ph-i">🗺</div><div class="map-ph-t">La carte s'affiche après détection</div></div>
+        <div id="leaflet-map"></div>
+        <div class="map-badge" id="mapBadge"><div class="mb-l">Position détectée</div><div class="mb-v" id="mbVal">—</div></div>
+        <div class="ip-chip" id="ipChip"><div class="ip-d"></div><div class="ip-t" id="ipChipTxt">—</div></div>
+      </div>
+      <div class="info-strip" id="infoStrip">
+        <div class="is-cell"><div class="is-l">Code Postal</div><div class="is-v" id="sPostal">—</div></div>
+        <div class="is-cell"><div class="is-l">Source API</div><div class="is-v">IPinfo.io</div></div>
+        <div class="is-cell"><div class="is-l">Heure locale</div><div class="is-v" id="sTime">—</div></div>
+        <div class="is-cell"><div class="is-l">Précision</div><div class="is-v">~25 km (IP)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT -->
+  <div class="contact-section">
+    <div class="form-wrap">
+      <div class="form-h">Envoyer un <em>Message</em></div>
+      <p class="form-d">Contactez-moi pour toute demande de collaboration, de stage ou d'information sur mes projets.</p>
+      <div class="f-row">
+        <div class="fg"><label class="fl">Prénom</label><input type="text" class="fi" placeholder="Jean"/></div>
+        <div class="fg"><label class="fl">Nom</label><input type="text" class="fi" placeholder="Dupont"/></div>
+      </div>
+      <div class="fg"><label class="fl">Email</label><input type="email" class="fi" placeholder="votre@email.com"/></div>
+      <div class="fg"><label class="fl">Sujet</label><input type="text" class="fi" placeholder="Objet de votre message"/></div>
+      <div class="fg"><label class="fl">Message</label><textarea class="fi" placeholder="Décrivez votre demande…"></textarea></div>
+      <button class="btn-send">Envoyer →</button>
+    </div>
+
+    <div class="ci-col">
+      <div class="ci-h">Mes <em>Coordonnées</em></div>
+      <p class="ci-intro">Disponible pour des collaborations académiques, projets IT ou toute opportunité professionnelle dans le domaine du GSI.</p>
+      <div class="ci-card"><div class="ci-l">Email</div><div class="ci-v">patriktawa12@icloud.com</div></div>
+      <div class="ci-card"><div class="ci-l">Établissement</div><div class="ci-v">Institut Universitaire de la Côte</div><div class="ci-s">Campus AKWA · Douala, Cameroun</div></div>
+      <div class="ci-card"><div class="ci-l">Formation</div><div class="ci-v">BTS Génie des Systèmes Informatiques</div><div class="ci-s">2ᵉ année — Promotion 2025</div></div>
+      <div class="ci-card"><div class="ci-l">Projet de soutenance</div><div class="ci-v">Application RH — CAMPOST</div><div class="ci-s">Agence New Bell · Douala</div></div>
+      <div class="ci-card"><div class="ci-l">Statut</div><div class="ci-v" style="color:var(--green);">✓ Ouvert aux opportunités</div></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="f-brand">Tawa Patrik <em>Valere</em></div>
+    <div class="f-api-tag"><div class="pdot"></div>IPinfo API · Leaflet.js · OpenStreetMap</div>
+    <div class="f-copy">© 2025 · Projet Intégration des Services · IUC AKWA</div>
+  </footer>
+
+<script>
+// ─── CURSOR ───
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursorRing');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove', e=>{ mx=e.clientX; my=e.clientY; cur.style.left=mx+'px'; cur.style.top=my+'px'; });
+(function ar(){ rx+=(mx-rx)*.12; ry+=(my-ry)*.12; ring.style.left=rx+'px'; ring.style.top=ry+'px'; requestAnimationFrame(ar); })();
+document.querySelectorAll('a,button,input,textarea').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ cur.style.transform='translate(-50%,-50%) scale(2)'; ring.style.width='56px'; ring.style.height='56px'; });
+  el.addEventListener('mouseleave',()=>{ cur.style.transform='translate(-50%,-50%) scale(1)'; ring.style.width='38px'; ring.style.height='38px'; });
+});
+
+// ─── LEAFLET MAP ───
+let leafMap = null;
+
+function initMap(lat, lng, cityLabel) {
+  document.getElementById('mapPh').style.display = 'none';
+  const el = document.getElementById('leaflet-map');
+  el.style.display = 'block';
+  if(leafMap){ leafMap.remove(); }
+
+  leafMap = L.map('leaflet-map', { zoomControl: true }).setView([lat,lng], 13);
+
+  // Dark CartoDB tiles (free, no key)
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+    attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+    subdomains:'abcd', maxZoom:20
+  }).addTo(leafMap);
+
+  // Custom gold SVG marker
+  const goldIcon = L.divIcon({
+    html:`<div style="position:relative;width:34px;height:42px;">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 34 42" width="34" height="42">
+        <defs><radialGradient id="mg2" cx="50%" cy="28%" r="72%">
+          <stop offset="0%" stop-color="#E8C98A"/><stop offset="100%" stop-color="#9A6830"/>
+        </radialGradient></defs>
+        <path d="M17 0C7.61 0 0 7.61 0 17C0 29.75 17 42 17 42C17 42 34 29.75 34 17C34 7.61 26.39 0 17 0Z" fill="url(#mg2)"/>
+        <circle cx="17" cy="17" r="7" fill="#0A0A0F" opacity=".9"/>
+        <circle cx="17" cy="17" r="3.5" fill="#C9A96E"/>
+      </svg>
+    </div>`,
+    className:'', iconSize:[34,42], iconAnchor:[17,42], popupAnchor:[0,-44]
+  });
+
+  const mk = L.marker([lat,lng],{icon:goldIcon}).addTo(leafMap);
+  mk.bindPopup(`
+    <div style="background:#141420;border:1px solid rgba(201,169,110,0.25);padding:13px 16px;color:#F0EDE8;font-family:'DM Sans',sans-serif;min-width:170px;border-radius:0;">
+      <div style="font-size:8px;letter-spacing:.3em;text-transform:uppercase;color:#C9A96E;margin-bottom:5px;">Position IP</div>
+      <div style="font-size:14px;font-weight:500;">${cityLabel}</div>
+      <div style="font-size:10px;color:#8A8A9A;margin-top:4px;">${lat.toFixed(4)}°N · ${lng.toFixed(4)}°E</div>
+    </div>
+  `,{className:''}).openPopup();
+
+  // Accuracy circle
+  L.circle([lat,lng],{ color:'rgba(201,169,110,0.35)', fillColor:'rgba(201,169,110,0.04)', fillOpacity:1, radius:3000, weight:1 }).addTo(leafMap);
+
+  // UI updates
+  const badge = document.getElementById('mapBadge'); badge.classList.add('show');
+  document.getElementById('mbVal').textContent = cityLabel;
+  const chip = document.getElementById('ipChip'); chip.classList.add('show');
+  document.getElementById('stsDot').classList.add('live');
+  document.getElementById('stsTxt').textContent = 'Position détectée';
+  document.getElementById('infoStrip').classList.add('show');
+}
+
+// ─── IPINFO API ───
+async function detectLocation() {
+  const btn = document.getElementById('btnDetect');
+  const lb = document.getElementById('loadBar');
+  const errB = document.getElementById('errBox');
+  const lbT = document.getElementById('lbTxt');
+
+  btn.disabled = true;
+  lb.classList.add('show');
+  errB.classList.remove('show');
+
+  const steps = ['Connexion à IPinfo API…','Résolution de l\'adresse IP…','Extraction des données géo…','Rendu de la carte…'];
+  let si = 0;
+  const intv = setInterval(()=>{ if(si<steps.length) lbT.textContent=steps[si++]; },700);
+
+  try {
+    // IPinfo free endpoint — no token required for basic geo
+    const r = await fetch('https://ipinfo.io/json');
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const d = await r.json();
+    clearInterval(intv);
+    lb.classList.remove('show');
+    btn.innerHTML = '<span>✓ &nbsp;Détection réussie</span>';
+    fillData(d);
+  } catch(e) {
+    clearInterval(intv);
+    // Fallback to ip-api.com (also free, no key)
+    lbT.textContent = 'Fallback vers ip-api.com…';
+    try {
+      const r2 = await fetch('https://ip-api.com/json/?fields=status,message,country,countryCode,region,regionName,city,zip,lat,lon,timezone,isp,org,as,query');
+      const d2 = await r2.json();
+      clearInterval(intv);
+      lb.classList.remove('show');
+      if(d2.status === 'success'){
+        btn.innerHTML = '<span>✓ &nbsp;Détection réussie</span>';
+        // Normalize to ipinfo format
+        fillData({
+          ip: d2.query,
+          loc: `${d2.lat},${d2.lon}`,
+          city: d2.city,
+          region: d2.regionName,
+          country: d2.country,
+          org: d2.org || d2.isp,
+          timezone: d2.timezone,
+          postal: d2.zip
+        });
+      } else { throw new Error(d2.message || 'Erreur inconnue'); }
+    } catch(e2) {
+      lb.classList.remove('show');
+      showError('Impossible de contacter les APIs. Vérifiez votre connexion internet.');
+      btn.disabled = false;
+    }
+  }
+}
+
+function fillData(d) {
+  const cards = document.getElementById('geoCards');
+  cards.classList.add('show');
+
+  ['cIP','cCoords','cCity','cCountry','cISP','cTZ'].forEach((id,i)=>{
+    setTimeout(()=>document.getElementById(id).classList.add('in'), i*110);
+  });
+
+  let lat=0, lng=0;
+  if(d.loc){ const p=d.loc.split(','); lat=parseFloat(p[0]); lng=parseFloat(p[1]); }
+
+  set('vIP', d.ip||'—');
+  set('vIPSub', 'Adresse IPv4 publique détectée via IPinfo');
+  set('vCoords', `${lat.toFixed(4)}°N,  ${lng.toFixed(4)}°E`);
+  set('vLat', lat.toFixed(6)+'°');
+  set('vLng', lng.toFixed(6)+'°');
+
+  const city = d.city||'—', region = d.region||'—';
+  set('vCity', city);
+  set('vRegion', region + (d.postal ? ' · CP '+d.postal : ''));
+  set('vCountry', d.country||'—');
+  set('vCode', 'Code pays : '+(d.country||'—'));
+
+  const org = d.org||'—';
+  const [asn,...isp] = org.split(' ');
+  set('vISP', isp.join(' ')||org);
+  set('vASN', 'ASN : '+asn);
+
+  const tz = d.timezone||'UTC';
+  set('vTZ', tz);
+  const now = new Date();
+  let localT = '—';
+  try { localT = now.toLocaleTimeString('fr-FR',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit'}); } catch(e){}
+  set('vTime', 'Heure locale : '+localT);
+
+  set('ipChipTxt', d.ip||'—');
+  set('sPostal', d.postal||'—');
+  set('sTime', localT);
+
+  // Signal bar
+  const sig = document.getElementById('sigCard');
+  sig.classList.add('show');
+  setTimeout(()=>{
+    document.getElementById('sigFill').style.width='80%';
+    set('sigS','🟡 Bonne fiabilité — Géolocalisation par IP (~25 km)');
+    set('sigP','80%');
+  },500);
+
+  // Map
+  if(lat!==0||lng!==0){
+    setTimeout(()=>initMap(lat, lng, city+(d.country?', '+d.country:'')), 300);
+  }
+}
+
+function set(id,val){ const e=document.getElementById(id); if(e) e.textContent=val; }
+function showError(msg){ document.getElementById('errBox').classList.add('show'); document.getElementById('errMsg').textContent=msg; }
+
+// Auto-detect on page load
+window.addEventListener('load',()=>{ setTimeout(detectLocation, 600); });
+</script>
+</body>
+</html>
